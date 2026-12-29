@@ -1,0 +1,13 @@
+{
+  "name": "flowdesk-fastapi",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "test:ui": "node --test tests/ui.browser.js"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.2",
+    "wrangler": "4.171.0"
+  }
+}
