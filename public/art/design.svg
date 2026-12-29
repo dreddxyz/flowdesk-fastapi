@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 148 148" fill="none">
+  <defs>
+    <radialGradient id="halo">
+      <stop stop-color="#ff4078" stop-opacity=".29"/>
+      <stop offset="1" stop-color="#fb275c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glass" x1=".03" y1=".09" x2=".95" y2=".84">
+      <stop stop-color="#fd427e"/>
+      <stop offset=".18" stop-color="#ff977f"/>
+      <stop offset=".37" stop-color="#ff457d"/>
+      <stop offset=".55" stop-color="#a50753"/>
+      <stop offset=".86" stop-color="#ee3765"/>
+      <stop offset="1" stop-color="#ff946f"/>
+    </linearGradient>
+    <linearGradient id="sheen" x2=".2" y2="1">
+      <stop stop-color="#ffdfc8"/>
+      <stop offset=".2" stop-color="#ff85a1"/>
+      <stop offset=".48" stop-color="#930649"/>
+      <stop offset=".68" stop-color="#df285f"/>
+      <stop offset=".85" stop-color="#fc617f"/>
+      <stop offset="1" stop-color="#ffd6bc"/>
+    </linearGradient>
+    <ellipse id="body" rx="46" ry="25.76"/>
+    <circle id="hoop" r="1" vector-effect="non-scaling-stroke"/>
+    <g id="mesh">
+      <use href="#hoop" transform="translate(46 0) matrix(16 0 0 13.26 0 0)"/>
+      <use href="#hoop" transform="translate(45.3 4.47) matrix(15.76 1.56 0 13.26 0 0)"/>
+      <use href="#hoop" transform="translate(43.23 8.81) matrix(15.04 3.06 0 13.26 0 0)"/>
+      <use href="#hoop" transform="translate(39.84 12.88) matrix(13.86 4.48 0 13.26 0 0)"/>
+      <use href="#hoop" transform="translate(35.24 16.56) matrix(12.26 5.76 0 13.26 0 0)"/>
+      <use href="#hoop" transform="translate(29.57 19.73) matrix(10.28 6.86 0 13.26 0 0)"/>
+      <use href="#hoop" transform="translate(23 22.31) matrix(8 7.76 0 13.26 0 0)"/>
+      <use href="#hoop" transform="translate(15.73 24.21) matrix(5.47 8.42 0 13.26 0 0)"/>
+      <use href="#hoop" transform="translate(7.99 25.37) matrix(2.78 8.82 0 13.26 0 0)"/>
+      <use href="#hoop" transform="translate(0 25.76) matrix(0 8.96 0 13.26 0 0)"/>
+      <use href="#hoop" transform="translate(-7.99 25.37) matrix(-2.78 8.82 0 13.26 0 0)"/>
+      <use href="#hoop" transform="translate(-15.73 24.21) matrix(-5.47 8.42 0 13.26 0 0)"/>
+      <use href="#hoop" transform="translate(-23 22.31) matrix(-8 7.76 0 13.26 0 0)"/>
+      <use href="#hoop" transform="translate(-29.57 19.73) matrix(-10.28 6.86 0 13.26 0 0)"/>
+      <use href="#hoop" transform="translate(-35.24 16.56) matrix(-12.26 5.76 0 13.26 0 0)"/>
+      <use href="#hoop" transform="translate(-39.84 12.88) matrix(-13.86 4.48 0 13.26 0 0)"/>
+      <use href="#hoop" transform="translate(-43.23 8.81) matrix(-15.04 3.06 0 13.26 0 0)"/>
+      <use href="#hoop" transform="translate(-45.3 4.47) matrix(-15.76 1.56 0 13.26 0 0)"/>
+    </g>
+  </defs>
+  <circle cx="74" cy="74" r="73" fill="url(#halo)"/>
+  <g transform="translate(74 74) rotate(-39)">
+    <use href="#body" stroke="url(#sheen)" stroke-width="33"/>
+    <use href="#body" stroke="url(#glass)" stroke-width="31.5" opacity=".92"/>
+    <use href="#body" stroke="url(#sheen)" stroke-width="26" opacity=".58"/>
+    <use href="#body" stroke="url(#glass)" stroke-width="16" opacity=".43"/>
+    <g stroke="#ffe1ce" stroke-width=".76" opacity=".51">
+      <use href="#mesh"/>
+      <use href="#mesh" transform="rotate(180)"/>
+    </g>
+    <g stroke="#ffdcce" stroke-width=".69" opacity=".32">
+      <ellipse rx="62" ry="34.72" cy="0"/>
+      <ellipse rx="59.86" ry="33.52" cy="6.63"/>
+      <ellipse rx="54" ry="30.24" cy="11.48"/>
+      <ellipse rx="46" ry="25.76" cy="13.26"/>
+      <ellipse rx="38" ry="21.28" cy="11.48"/>
+      <ellipse rx="32.14" ry="18" cy="6.63"/>
+      <ellipse rx="30" ry="16.8" cy="0"/>
+      <ellipse rx="32.14" ry="18" cy="-6.63"/>
+      <ellipse rx="38" ry="21.28" cy="-11.48"/>
+      <ellipse rx="46" ry="25.76" cy="-13.26"/>
+      <ellipse rx="54" ry="30.24" cy="-11.48"/>
+      <ellipse rx="59.86" ry="33.52" cy="-6.63"/>
+    </g>
+    <g stroke-linecap="round">
+      <path d="M-46 17C-57 3-44-11-24-17S11-23 23-19" stroke="#fff1d9" stroke-width="2" opacity=".7"/>
+      <path d="M-19 35C0 40 51 35 56 6" stroke="#ffc8b6" opacity=".85"/>
+      <path d="M9-38C28-37 47-27 53-19" stroke="#ffeddd" stroke-width="1.5" opacity=".8"/>
+    </g>
+  </g>
+</svg>
