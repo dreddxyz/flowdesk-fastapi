@@ -21,4 +21,3 @@ with httpx.Client(base_url="http://127.0.0.1:8085", headers=workspace) as client
                 response.raise_for_status()
     finally:
         client.post("/api/reset").raise_for_status()
-
