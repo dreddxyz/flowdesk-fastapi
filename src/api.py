@@ -73,7 +73,6 @@ def create_app(store: Store) -> FastAPI:
         if id not in BY_ID:
             raise HTTPException(404, "Заявка не найдена.")
 
-
         key = str(workspace)
         original = BY_ID[id]
         for _ in range(5):

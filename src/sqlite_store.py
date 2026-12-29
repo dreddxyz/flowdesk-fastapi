@@ -5,15 +5,14 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from .storage import READ, Store
+from .storage import READ, SCHEMA, Store
 
 
 class SQLiteStore(Store):
     def __init__(self, path: str | Path):
         self.path = path
-        schema = Path(__file__).resolve().parents[1] / "schema.sql"
         with closing(sqlite3.connect(path)) as db:
-            db.executescript(schema.read_text(encoding="utf-8"))
+            db.executescript(SCHEMA)
 
     def _query(self, sql: str, *args: str):
         with closing(sqlite3.connect(self.path, isolation_level=None)) as db:
