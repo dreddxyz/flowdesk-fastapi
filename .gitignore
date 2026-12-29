@@ -20,3 +20,5 @@ dist/
 .uv-cache/
 *.egg-info/
 test-results/
+.venv-workers/
+python_modules/
