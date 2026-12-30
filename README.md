@@ -6,12 +6,16 @@ A small admissions dashboard for an online school, built with Python, FastAPI an
 
 ![The admissions desk with three courses, seat counts and applications](docs/dashboard.jpg)
 
-## Try the last seat
+## Fill the last seat and try the waitlist
 
 1. Open application **1042**. The Python course has one free seat.
 2. Select **Зачислена** and click **Сохранить**. Reload the page. Five seats are now taken.
-3. Open **1039**. The enrollment option is disabled. The API also rejects a direct attempt with HTTP 409.
-4. Choose **Демо-режим → Сбросить изменения** to start over.
+3. Open **1039**. Direct enrollment is disabled. Select **В очереди** and save. Repeat for **1024** using the search box, then clear the search.
+4. Open **Очередь**. The two applicants are listed in the order they joined the queue, even though **1024** applied earlier.
+5. Go back to **Все**, open **1042**, select **Отказ** and save. **1039** gets the seat automatically, **1024** moves to first place and the course stays full.
+6. Choose **Демо-режим → Сбросить изменения** to start over.
+
+![Python has five occupied seats and two people waiting in order](docs/waitlist.jpg)
 
 You can also filter by status, course and source, find a name or number, view enrolled students under **Группы**, and download the filtered rows as CSV.
 
@@ -37,10 +41,14 @@ If you already have the prepared virtual environment on Windows, run this from t
 | Request | Purpose |
 | --- | --- |
 | `GET /api/board` | Read the courses and applications for one workspace |
-| `PATCH /api/applications/{id}` | Change a status, e.g. `{"status":"enrolled"}` |
+| `PATCH /api/applications/{id}` | Change a status, e.g. `{"status":"enrolled"}` or `{"status":"waitlisted"}` |
 | `POST /api/reset` | Remove the current workspace's edits |
 
-Each request carries the same random UUIDv4 in the `X-Workspace` header. The browser stores that ID locally. [FastAPI](src/api.py) validates input, checks capacity and returns a fresh snapshot. [The SQLite layer](src/storage.py) only applies a change if the previously read state is still current. When two requests compete for one seat, the loser reloads the board and checks capacity again. Repeating the successful request leaves the count unchanged.
+Each request carries the same random UUIDv4 in the `X-Workspace` header. The browser stores that ID locally. [FastAPI](src/api.py) validates input and returns a fresh snapshot. [The roster](src/admissions.py) checks capacity and maintains a separate queue for each course.
+
+- A full course accepts new waitlist entries. Direct enrollment returns HTTP 409. Joining again preserves the original position. Leaving and rejoining puts the applicant last.
+- Each application includes a one-based `waitlist_position` or `null`. If a change promotes someone, the PATCH response includes their ID in `X-Promoted-Id`.
+- [SQLite](src/storage.py) saves the released seat and the promotion together, only if the stored snapshot still matches the one we read. A concurrent change triggers a fresh capacity and queue check. Two identical cancellations can only promote one person.
 
 This is a teaching demo with 20 fictional applications. Workspace IDs separate browsers and provide no authentication. Edits expire 24 hours after the last change. The demo uses a single SQLite-backed Durable Object in production. Real student records would need authentication, access control and a different retention policy.
 
