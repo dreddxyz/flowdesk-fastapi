@@ -690,6 +690,22 @@ legend {
   background: #a68aff14;
   border-color: #aa92ff;
 }
+#choices label:has([value='waitlisted']) {
+  grid-column: 1 / -1;
+  color: var(--waitlist);
+}
+#choices label:has([value='waitlisted']:checked) {
+  border-color: var(--waitlist);
+  background: #88c6ff12;
+}
+#choices label span {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+#choices input[value='waitlisted'] {
+  accent-color: var(--waitlist);
+}
 #choices label:has(:disabled) {
   opacity: 0.42;
   cursor: default;
@@ -700,7 +716,7 @@ legend {
 }
 #feedback {
   font-size: 13px;
-  min-height: 41px;
+  min-height: 3.2em;
   margin-bottom: 10px;
 }
 #save {
@@ -992,6 +1008,9 @@ legend {
   }
   #choices label {
     padding: 10px;
+  }
+  #feedback {
+    min-height: 4.8em;
   }
 }
 @media (max-width: 394px) {

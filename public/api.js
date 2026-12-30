@@ -20,9 +20,14 @@ async function request(path, method = 'GET', body) {
     const message = typeof result.detail === 'string' ? result.detail : 'Ошибка запроса';
     throw Object.assign(new Error(message), { status: response.status });
   }
-  return result;
+  return { data: result, headers: response.headers };
 }
 
-export const getBoard = () => request('board');
-export const resetBoard = () => request('reset', 'POST');
-export const changeStatus = (id, status) => request('applications/' + id, 'PATCH', { status });
+export const getBoard = async () => (await request('board')).data;
+export const resetBoard = async () => (await request('reset', 'POST')).data;
+
+export async function changeStatus(id, status) {
+  const { data, headers } = await request('applications/' + id, 'PATCH', { status });
+  const promotedId = Number(headers.get('X-Promoted-Id'));
+  return { data, promoted: data.applications.find(row => row.id === promotedId) };
+}

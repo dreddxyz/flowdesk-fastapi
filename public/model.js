@@ -3,7 +3,11 @@ export const labels = {
 };
 
 export function statusLabel(row) {
-  return row.status === 'waitlisted' ? `В очереди №${row.waitlist_position}` : labels[row.status];
+  return row.status === 'waitlisted' ? `${labels.waitlisted} №${row.waitlist_position}` : labels[row.status];
+}
+
+export function queueSize(rows, course) {
+  return rows.filter(r => r.course_id === course && r.status === 'waitlisted').length;
 }
 
 const normalize = text => String(text).toLowerCase().replaceAll('ё', 'е').replace(/\s+/g,' ').trim();

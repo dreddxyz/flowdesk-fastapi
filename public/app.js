@@ -1,5 +1,5 @@
 import { getBoard, changeStatus, resetBoard } from './api.js';
-import { labels, statusLabel, selectRows, enrollment, csv } from './model.js';
+import { labels, statusLabel, selectRows, enrollment, queueSize, csv } from './model.js';
 
 const $ = (selector) => document.querySelector(selector);
 const icon = (name) => '<svg aria-hidden="true"><use href="#i-' + name + '"/></svg>';
@@ -37,7 +37,7 @@ function formatDate(iso) {
 
 function courseCard(course) {
   const used = enrollment(board.applications, course.id);
-  const waiting = board.applications.filter((r) => r.course_id === course.id && r.status === 'waitlisted').length;
+  const waiting = queueSize(board.applications, course.id);
   const segments = Array.from(
     { length: course.capacity },
     (_, i) => '<span class="' + (i < used ? 'filled' : '') + '"></span>',
@@ -229,11 +229,35 @@ $('#export').onclick = () => {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 };
 
+function showFeedback(status) {
+  const course = courseOf(selected);
+  const next = board.applications.find(
+    (r) => r.course_id === course.id && r.waitlist_position === 1,
+  );
+  const free = course.capacity - enrollment(board.applications, course.id);
+  let message = `Свободных мест в группе — ${free} из ${course.capacity}.`;
+  if (status === 'waitlisted') {
+    message = selected.waitlist_position === 1
+      ? 'При первом же свободном месте ученик будет зачислен автоматически.'
+      : 'Как только подойдёт очередь, ученик будет зачислен автоматически.';
+  } else if (selected.status === 'waitlisted') {
+    message = 'Заявка выйдет из очереди. При повторной записи она попадёт в конец списка.';
+  } else if (selected.status === 'enrolled' && next) {
+    message = status === 'enrolled'
+      ? `Следующее свободное место получит ${next.name} (№${next.id}).`
+      : `После сохранения место автоматически получит ${next.name} (№${next.id}).`;
+  } else if (!free && selected.status !== 'enrolled') {
+    message = 'Группа заполнена. Выберите «В очереди», чтобы добавить заявку в лист ожидания.';
+  }
+  $('#feedback').textContent = message;
+}
+
 function showDetails(row) {
   selected = row;
   const course = courseOf(row);
   const free = course.capacity - enrollment(board.applications, course.id);
   const locked = !free && row.status !== 'enrolled';
+  const position = row.waitlist_position ?? (queueSize(board.applications, course.id) + 1);
   $('#number').textContent = 'Заявка №' + row.id;
   $('#student').textContent = row.name;
   $('#meta').innerHTML = `${esc(course.title)} · ${esc(row.source)}<br>${formatDate(row.created_at)} МСК`;
@@ -241,12 +265,11 @@ function showDetails(row) {
     .filter(([key]) => key !== 'waitlisted' || locked)
     .map(
       ([key, text]) =>
-        `<label><input type="radio" name="status" value="${key}" ${row.status === key ? 'checked' : ''} ${locked && key === 'enrolled' ? 'disabled' : ''}>${text}</label>`,
+        `<label><input type="radio" name="status" value="${key}" ${row.status === key ? 'checked' : ''}
+          ${locked && key === 'enrolled' ? 'disabled' : ''}>${text}${key === 'waitlisted' ? `<span>№${position}</span>` : ''}</label>`,
     )
     .join('');
-  $('#feedback').textContent = locked
-    ? 'Группа заполнена. Чтобы зачислить ученика, сначала освободите место.'
-    : `Свободных мест в группе — ${free} из ${course.capacity}.`;
+  showFeedback(row.status);
   $('#save').disabled = true;
   $('#save').textContent = 'Сохранить';
   if (!$('#detail').open) $('#detail').showModal();
@@ -258,6 +281,7 @@ $('#rows').onclick = (e) => {
 };
 $('#edit').onchange = (e) => {
   $('#save').disabled = e.target.value === selected.status;
+  showFeedback(e.target.value);
 };
 for (const dialog of document.querySelectorAll('dialog')) {
   dialog.oncancel = (e) => {
@@ -282,11 +306,14 @@ $('#edit').onsubmit = async (e) => {
   $('#save').textContent = 'Сохраняем…';
   $('fieldset').disabled = true;
   try {
-    const data = await changeStatus(selected.id, status);
+    const { data, promoted } = await changeStatus(selected.id, status);
     $('#detail').close();
     showBoard(data);
     $(`[data-id="${selected.id}"]`)?.focus({ preventScroll: true });
-    toast('Заявка №' + selected.id + ' · ' + labels[status]);
+    const updated = data.applications.find((r) => r.id === selected.id);
+    toast(promoted
+      ? `Заявка №${selected.id} · ${statusLabel(updated)}. Место получает ${promoted.name} из очереди.`
+      : `Заявка №${selected.id} · ${statusLabel(updated)}`);
   } catch (error) {
     if (error.status === 409) {
       await load();
