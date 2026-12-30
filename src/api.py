@@ -1,9 +1,9 @@
-"""FastAPI routes and enrollment rules shared by local and hosted demos."""
+"""FastAPI routes shared by local and hosted demos."""
 
 from typing import Annotated
 
 from fastapi import FastAPI, Header, HTTPException, Response
-from pydantic import UUID4, BaseModel, ConfigDict
+from pydantic import UUID4, BaseModel, ConfigDict, PositiveInt
 
 if __package__:
     from .admissions import BY_ID, EnrollmentConflict, Roster, Status
@@ -15,6 +15,12 @@ else:
 
 
 Workspace = Annotated[UUID4, Header(alias="X-Workspace")]
+PROMOTION_HEADER = {
+    "X-Promoted-Id": {
+        "description": "First waitlisted application enrolled by this change, if any.",
+        "schema": {"type": "integer"},
+    }
+}
 
 
 class StatusChange(BaseModel):
@@ -29,6 +35,7 @@ class Application(BaseModel):
     source: str
     created_at: str
     status: Status
+    waitlist_position: PositiveInt | None
 
 
 class Course(BaseModel):
@@ -51,10 +58,18 @@ def create_app(store: Store) -> FastAPI:
         snapshot = await store.read(str(workspace))
         return Roster(snapshot).board()
 
-    @app.patch("/api/applications/{id}", response_model=Board)
+    @app.patch(
+        "/api/applications/{id}",
+        response_model=Board,
+        responses={
+            200: {"headers": PROMOTION_HEADER},
+            409: {"description": "Course capacity, waitlist or concurrent edit conflict."},
+        },
+    )
     async def change_status(
-        id: int, change: StatusChange, workspace: Workspace,
+        id: int, change: StatusChange, workspace: Workspace, response: Response,
     ):
+        """Assign a status. Releasing a seat enrolls the first applicant on that course's waitlist."""
         if id not in BY_ID:
             raise HTTPException(404, "Заявка не найдена.")
 
@@ -69,8 +84,10 @@ def create_app(store: Store) -> FastAPI:
                 raise HTTPException(409, str(exc)) from exc
 
             if not changed or await store.save(key, snapshot, roster.changes):
+                if roster.promoted_id is not None:
+                    response.headers["X-Promoted-Id"] = str(roster.promoted_id)
                 return roster.board()
-            # A concurrent edit won. Recheck capacity against the latest snapshot.
+            # A concurrent edit won. Recheck capacity and queue order on the next attempt.
         raise HTTPException(409, "Заявки изменились. Обновите список и повторите.")
 
     @app.post("/api/reset", response_model=Board)

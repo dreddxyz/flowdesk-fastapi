@@ -15,7 +15,7 @@ async def check(base_url: str):
             (await client.get(path)).raise_for_status()
         assert (await client.get("/api/board")).status_code == 422
         first = (await client.get("/api/board", headers=headers)).raise_for_status().json()
-        assert len(first["applications"]) == 18
+        assert len(first["applications"]) == 20
 
         async def enroll(pk):
             return await client.patch(

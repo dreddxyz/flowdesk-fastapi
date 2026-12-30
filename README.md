@@ -42,7 +42,7 @@ If you already have the prepared virtual environment on Windows, run this from t
 
 Each request carries the same random UUIDv4 in the `X-Workspace` header. The browser stores that ID locally. [FastAPI](src/api.py) validates input, checks capacity and returns a fresh snapshot. [The SQLite layer](src/storage.py) only applies a change if the previously read state is still current. When two requests compete for one seat, the loser reloads the board and checks capacity again. Repeating the successful request leaves the count unchanged.
 
-This is a teaching demo with 18 fictional applications. Workspace IDs are for separation, not authentication. Edits expire 24 hours after the last change. The demo uses a single SQLite-backed Durable Object in production. Real student records would need authentication, access control and a different retention policy.
+This is a teaching demo with 20 fictional applications. Workspace IDs separate browsers and provide no authentication. Edits expire 24 hours after the last change. The demo uses a single SQLite-backed Durable Object in production. Real student records would need authentication, access control and a different retention policy.
 
 ## Tests
 
