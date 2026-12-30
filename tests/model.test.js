@@ -29,3 +29,16 @@ test('CSV includes the selection and handles quoted course names', () => {
   assert.equal(text.split('\r\n').length, 2);
   assert.ok(text.includes('Зачислена'));
 });
+
+test('Filtering and exporting preserve the API position even if the first person is hidden', () => {
+  const waiting = [
+    { ...rows[1], status: 'waitlisted', waitlist_position: 2 },
+    { ...rows[0], status: 'waitlisted', waitlist_position: 1 },
+    { ...rows[2], status: 'waitlisted', waitlist_position: 1 },
+  ];
+  const selected = selectRows(waiting, {status: 'waitlisted', course: 'p'});
+  assert.deepEqual(selected.map(r => r.id), [2, 3]);
+  assert.equal(enrollment(waiting, 'p'), 0);
+  const filtered = selectRows(waiting, {status: 'waitlisted', course: 'p', search: 'Ким'});
+  assert.match(csv(filtered, [{id: 'p', title: 'Python'}]), /В очереди №2/);
+});

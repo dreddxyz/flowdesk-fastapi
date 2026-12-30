@@ -1,6 +1,10 @@
 export const labels = {
-  new: 'Новая', contacted: 'В работе', enrolled: 'Зачислена', declined: 'Отказ',
+  new: 'Новая', contacted: 'В работе', enrolled: 'Зачислена', declined: 'Отказ', waitlisted: 'В очереди',
 };
+
+export function statusLabel(row) {
+  return row.status === 'waitlisted' ? `В очереди №${row.waitlist_position}` : labels[row.status];
+}
 
 const normalize = text => String(text).toLowerCase().replaceAll('ё', 'е').replace(/\s+/g,' ').trim();
 
@@ -12,6 +16,10 @@ export function selectRows(rows, {course, source, status, search = '', oldest}) 
     (!status || status === row.status) &&
     (normalize(row.name).includes(needle) || String(row.id).includes(needle))
   );
+  if (status === 'waitlisted') {
+    return filtered.sort((a, b) => a.course_id.localeCompare(b.course_id) ||
+      a.waitlist_position - b.waitlist_position);
+  }
   return filtered.sort((a, b) => (oldest ? 1 : -1) * a.created_at.localeCompare(b.created_at));
 }
 
@@ -23,6 +31,6 @@ export function csv(rows, courses) {
   const header = ['№', 'Ученик', 'Курс', 'Источник', 'Дата заявки', 'Статус'];
   const quote = value => '"' + String(value).replaceAll('"', '""') + '"';
   const lines = rows.map(r => [r.id, r.name, courses.find(c => c.id === r.course_id).title,
-    r.source, r.created_at, labels[r.status]]);
+    r.source, r.created_at, statusLabel(r)]);
   return '\uFEFF' + [header, ...lines].map(row => row.map(quote).join(';')).join('\r\n');
 }
