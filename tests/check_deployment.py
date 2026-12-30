@@ -17,20 +17,31 @@ async def check(base_url: str):
         first = (await client.get("/api/board", headers=headers)).raise_for_status().json()
         assert len(first["applications"]) == 20
 
-        async def enroll(pk):
+        async def edit(pk, status="enrolled"):
             return await client.patch(
-                f"/api/applications/{pk}", headers=headers, json={"status": "enrolled"}
+                f"/api/applications/{pk}", headers=headers, json={"status": status}
             )
 
         try:
-            a, b = await asyncio.gather(enroll(1042), enroll(1039))
+            a, b = await asyncio.gather(edit(1042), edit(1039))
             print("Two requests for one seat:", a.status_code, b.status_code)
             assert sorted([a.status_code, b.status_code]) == [200, 409], (a.text[:160], b.text[:160])
-            winner = 1042 if a.is_success else 1039
-            current = (await enroll(winner)).raise_for_status().json()
+            winner, waiting = (1042, 1039) if a.is_success else (1039, 1042)
+            current = (await edit(winner)).raise_for_status().json()
             assert current == (a if a.is_success else b).json()
             assert current != first
             assert (await client.get("/api/board", headers=headers)).json() == current
+            (await edit(waiting, "waitlisted")).raise_for_status()
+            queued = (await edit(1024, "waitlisted")).raise_for_status().json()
+            assert (await edit(waiting, "waitlisted")).raise_for_status().json() == queued
+            released = (await edit(winner, "declined")).raise_for_status()
+            assert released.headers["X-Promoted-Id"] == str(waiting)
+            rows = {r["id"]: r for r in released.json()["applications"]}
+            assert rows[waiting]["status"] == "enrolled"
+            assert rows[1024]["waitlist_position"] == 1
+            assert sum(r["course_id"] == "python" and r["status"] == "enrolled" for r in rows.values()) == 5
+            assert (await client.get("/api/board", headers=headers)).json() == released.json()
+            print(f"Released {winner}, promoted {waiting}, next 1024, course still full")
             assert (await client.get("/api/board", headers=other)).json() == first
         finally:
             reset = await client.post("/api/reset", headers=headers)
