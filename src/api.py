@@ -1,24 +1,20 @@
 """FastAPI routes and enrollment rules shared by local and hosted demos."""
 
-import json
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import FastAPI, Header, HTTPException, Response
 from pydantic import UUID4, BaseModel, ConfigDict
 
 if __package__:
-    from .catalog import APPLICATIONS, COURSES
+    from .admissions import BY_ID, EnrollmentConflict, Roster, Status
     from .storage import Store
 else:
     # Python Workers load sibling modules from the entrypoint directory.
-    from catalog import APPLICATIONS, COURSES
+    from admissions import BY_ID, EnrollmentConflict, Roster, Status
     from storage import Store
 
 
-Status = Literal["new", "contacted", "enrolled", "declined"]
 Workspace = Annotated[UUID4, Header(alias="X-Workspace")]
-CAPACITY = {course["id"]: course["capacity"] for course in COURSES}
-BY_ID = {application["id"]: application for application in APPLICATIONS}
 
 
 class StatusChange(BaseModel):
@@ -46,17 +42,6 @@ class Board(BaseModel):
     applications: list[Application]
 
 
-def board(changes: dict) -> dict:
-    """Overlay the visitor's edits without mutating the shared demo catalog."""
-    return {
-        "courses": COURSES,
-        "applications": [
-            {**item, "status": changes.get(str(item["id"]), item["status"])}
-            for item in APPLICATIONS
-        ],
-    }
-
-
 def create_app(store: Store) -> FastAPI:
     app = FastAPI(title="Flowdesk", redoc_url=None)
 
@@ -64,7 +49,7 @@ def create_app(store: Store) -> FastAPI:
     async def get_board(response: Response, workspace: Workspace):
         response.headers["Cache-Control"] = "private, no-store"
         snapshot = await store.read(str(workspace))
-        return board(json.loads(snapshot) if snapshot else {})
+        return Roster(snapshot).board()
 
     @app.patch("/api/applications/{id}", response_model=Board)
     async def change_status(
@@ -77,33 +62,20 @@ def create_app(store: Store) -> FastAPI:
         original = BY_ID[id]
         for _ in range(5):
             snapshot = await store.read(key)
-            changes = json.loads(snapshot) if snapshot else {}
-            if changes.get(str(id), original["status"]) == change.status:
-                return board(changes)
+            roster = Roster(snapshot)
+            try:
+                changed = roster.change(original, change.status)
+            except EnrollmentConflict as exc:
+                raise HTTPException(409, str(exc)) from exc
 
-            if change.status == original["status"]:
-                changes.pop(str(id), None)
-            else:
-                changes[str(id)] = change.status
-
-            updated = board(changes)
-            if change.status == "enrolled":
-                course = original["course_id"]
-                taken = sum(
-                    item["course_id"] == course and item["status"] == "enrolled"
-                    for item in updated["applications"]
-                )
-                if taken > CAPACITY[course]:
-                    raise HTTPException(409, "В этой группе нет свободных мест.")
-
-            if await store.save(key, snapshot, changes):
-                return updated
+            if not changed or await store.save(key, snapshot, roster.changes):
+                return roster.board()
             # A concurrent edit won. Recheck capacity against the latest snapshot.
         raise HTTPException(409, "Заявки изменились. Обновите список и повторите.")
 
     @app.post("/api/reset", response_model=Board)
     async def reset_board(workspace: Workspace):
         await store.reset(str(workspace))
-        return board({})
+        return Roster(None).board()
 
     return app
